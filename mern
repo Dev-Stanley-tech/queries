@@ -1,0 +1,36 @@
+use plp_bookstore;
+
+db.createCollection("books");
+db.books.insertMany([
+  { title: "Book A", author: "Author 1", genre: "Fiction", published_year: 2015, price: 15, in_stock: true, pages: 320, publisher: "Publisher X" },
+  { title: "Book B", author: "Author 2", genre: "Science", published_year: 2012, price: 25, in_stock: false, pages: 210, publisher: "Publisher Y" },
+  // Add at least 10 book documents
+]);
+db.books.find({ genre: "Fiction" });
+db.books.find({ published_year: { $gt: 2010 } });
+db.books.find({ author: "Author 1" });
+db.books.updateOne({ title: "Book A" }, { $set: { price: 18 } });
+db.books.deleteOne({ title: "Book B" });
+db.books.find({ in_stock: true, published_year: { $gt: 2010 } });
+db.books.find({}, { title: 1, author: 1, price: 1, _id: 0 });
+db.books.find().sort({ price: 1 }); // ascending
+db.books.find().sort({ price: -1 }); // descending
+db.books.find().skip(0).limit(5); // page 1
+db.books.find().skip(5).limit(5); // page 2
+db.books.aggregate([
+  { $group: { _id: "$genre", avgPrice: { $avg: "$price" } } }
+]);
+db.books.aggregate([
+  { $group: { _id: "$author", count: { $sum: 1 } } },
+  { $sort: { count: -1 } },
+  { $limit: 1 }
+]);
+db.books.aggregate([
+  { $group: { 
+      _id: { $multiply: [ { $floor: { $divide: ["$published_year", 10] } }, 10 ] },
+      count: { $sum: 1 } 
+  } }
+]);
+db.books.createIndex({ title: 1 });
+db.books.createIndex({ author: 1, published_year: -1 });
+db.books.find({ title: "Book A" }).explain("executionStats");
